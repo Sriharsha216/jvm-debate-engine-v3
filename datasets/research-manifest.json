@@ -1,0 +1,24 @@
+{
+  "seed": 42,
+  "sources": {
+    "openai/gsm8k": "740312add88f781978c0658806c59bc2815b9866",
+    "truthfulqa/truthful_qa": "741b8276f2d1982aa3d5b832d3ee81ed3b896490"
+  },
+  "files": [
+    {
+      "file": "test.json",
+      "count": 150,
+      "sha256": "d6d28b7cfcfc59d7cd9f07bcc4027b88d69298804dc17007743b0f341c1fcdb1"
+    },
+    {
+      "file": "calibration.json",
+      "count": 30,
+      "sha256": "72e53c889da4f404d633a1b651b472c820c58193859b075185eea98539ca9a22"
+    },
+    {
+      "file": "pilot.json",
+      "count": 20,
+      "sha256": "3d9189eb367e41ce9f76bf737c88951e1a518318fca15ef2234dba4b70d4436d"
+    }
+  ]
+}
