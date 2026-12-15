@@ -11,6 +11,8 @@ import io.jvmdebate.policy.ResourceAdaptiveController;
 import io.jvmdebate.policy.QualityGainEstimator;
 
 public final class MultiPersonaDebateEngine {
+
+    private String researchRunId;
     private final VarianceAwarePredictor predictor =
         new VarianceAwarePredictor();
 
@@ -63,6 +65,28 @@ public final class MultiPersonaDebateEngine {
             decision.utility(),
             decision.reason()
         );
+
+        var policyEvent =
+            new io.jvmdebate.telemetry.PolicyDecisionEvent();
+
+        policyEvent.runId = researchRunId;
+        policyEvent.role = role.name();
+        policyEvent.execute = decision.execute();
+        policyEvent.reason = decision.reason();
+        policyEvent.utility = decision.utility();
+        policyEvent.predictedLatencyMs =
+            decision.predictedLatencyMs();
+
+        policyEvent.remainingMs =
+            remaining(start, deadline);
+
+        policyEvent.availableRamBytes =
+            guard.sample().freeSystemBytes();
+
+        policyEvent.contextSize =
+            decision.contextSize();
+
+        policyEvent.commit();
 
         if (!decision.execute()) {
             throw new IllegalStateException(
@@ -120,13 +144,44 @@ public final class MultiPersonaDebateEngine {
             );
         }
 
-        var result = client.generatePersona(
-            persona,
-            prompt,
-            4096,
-            timeLeft,
-            seed
-        );
+        var event =
+            new io.jvmdebate.telemetry.InferenceCallEvent();
+
+        event.runId = researchRunId;
+        event.role = persona.name();
+        event.virtualThread =
+            Thread.currentThread().isVirtual();
+
+        event.inputTokens = -1;
+        event.outputTokens = -1;
+        event.status = "FAILED";
+
+        LlamaClient.GenerationResult result;
+
+        event.begin();
+
+        try {
+            result = client.generatePersona(
+                persona,
+                prompt,
+                4096,
+                timeLeft,
+                seed
+            );
+
+            event.status = "SUCCESS";
+            event.inputTokens = result.inputTokens();
+            event.outputTokens = result.outputTokens();
+            event.latencyMs = Math.round(result.latencyMs());
+
+        } catch (java.net.http.HttpTimeoutException e) {
+            event.status = "TIMEOUT";
+            throw e;
+
+        } finally {
+            event.end();
+            event.commit();
+        }
 
         predictor.observe(persona, result.latencyMs());
 
@@ -153,6 +208,7 @@ public final class MultiPersonaDebateEngine {
             );
         }
 
+        researchRunId = java.util.UUID.randomUUID().toString();
         long start = System.nanoTime();
 
         List<AgentResult> agents = new ArrayList<>();
