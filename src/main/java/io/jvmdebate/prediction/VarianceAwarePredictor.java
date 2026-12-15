@@ -120,7 +120,67 @@ public final class VarianceAwarePredictor {
             <= (double) remainingMs - reserveMs;
     }
 
-    public static void main(String[] args) {
+    
+    public record SavedStatistics(
+        double mean,
+        double variance,
+        long samples
+    ) {}
+
+    public synchronized Map<String, SavedStatistics> exportState() {
+
+        Map<String, SavedStatistics> state =
+            new java.util.LinkedHashMap<>();
+
+        for (var entry : statistics.entrySet()) {
+
+            var s = entry.getValue();
+
+            state.put(
+                entry.getKey().name(),
+                new SavedStatistics(
+                    s.mean,
+                    s.variance,
+                    s.samples
+                )
+            );
+        }
+
+        return state;
+    }
+
+    public synchronized void restoreState(
+        Map<String, SavedStatistics> state
+    ) {
+
+        for (AgentPersona role : AgentPersona.values()) {
+
+            var saved = state.get(role.name());
+
+            if (saved == null
+                    || !Double.isFinite(saved.mean())
+                    || !Double.isFinite(saved.variance())
+                    || saved.mean() <= 0
+                    || saved.variance() < 0
+                    || saved.samples() < 0) {
+
+                throw new IllegalArgumentException(
+                    "Invalid predictor state"
+                );
+            }
+        }
+
+        for (AgentPersona role : AgentPersona.values()) {
+
+            var saved = state.get(role.name());
+            var current = statistics.get(role);
+
+            current.mean = saved.mean();
+            current.variance = saved.variance();
+            current.samples = saved.samples();
+        }
+    }
+public static void main(String[] args) {
 
         var predictor = new VarianceAwarePredictor();
 

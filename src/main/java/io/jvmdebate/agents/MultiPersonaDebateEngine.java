@@ -361,7 +361,24 @@ public final class MultiPersonaDebateEngine {
         );
     }
 
-    public static void main(String[] args) {
+    
+    public synchronized java.util.Map<
+        String, VarianceAwarePredictor.SavedStatistics
+    > exportPredictorState() {
+
+        return predictor.exportState();
+    }
+
+    public synchronized void restorePredictorState(
+        java.util.Map<
+            String,
+            VarianceAwarePredictor.SavedStatistics
+        > state
+    ) {
+
+        predictor.restoreState(state);
+    }
+public static void main(String[] args) {
 
         var engine = new MultiPersonaDebateEngine();
 
