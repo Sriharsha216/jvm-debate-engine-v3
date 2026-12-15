@@ -1,0 +1,24 @@
+{
+  "experimentVersion": "3.0",
+  "model": "llama3.2:1b",
+  "seed": 42,
+  "deadlineMs": 60000,
+  "repetitions": 3,
+  "maximumConcurrentInference": 1,
+  "outputTokenBudget": 1024,
+  "ewma": {
+    "alpha": 0.3,
+    "safetyMultiplier": 2.0
+  },
+  "datasets": {
+    "calibration": "datasets/calibration.json",
+    "pilot": "datasets/pilot.json",
+    "test": "datasets/test.json"
+  },
+  "strategies": [
+    "SINGLE_AGENT",
+    "FIXED_DEBATE",
+    "STATIC_THRESHOLD",
+    "ADAPTIVE_DEBATE"
+  ]
+}
