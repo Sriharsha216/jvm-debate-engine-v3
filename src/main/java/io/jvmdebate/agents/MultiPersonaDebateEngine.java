@@ -181,6 +181,16 @@ public final class MultiPersonaDebateEngine {
             );
         }
 
+        var memory = guard.sample();
+
+        int safeContext = memory.maximumContext();
+
+        if (safeContext <= 0) {
+            throw new IllegalStateException(
+                "MEMORY_GUARD: Critical memory pressure."
+            );
+        }
+
         var event =
             new io.jvmdebate.telemetry.InferenceCallEvent();
 
@@ -201,7 +211,7 @@ public final class MultiPersonaDebateEngine {
             result = client.generatePersona(
                 persona,
                 prompt,
-                4096,
+                safeContext,
                 timeLeft,
                 seed
             );
@@ -237,6 +247,18 @@ public final class MultiPersonaDebateEngine {
         long deadlineMs,
         int seed
     ) {
+        return debate(
+            question, deadlineMs, seed,
+            java.util.UUID.randomUUID().toString()
+        );
+    }
+
+    public synchronized DebateResult debate(
+        String question,
+        long deadlineMs,
+        int seed,
+        String externalRunId
+    ) {
 
         if (question == null || question.isBlank()
                 || deadlineMs <= 0) {
@@ -245,7 +267,7 @@ public final class MultiPersonaDebateEngine {
             );
         }
 
-        researchRunId = java.util.UUID.randomUUID().toString();
+        researchRunId = java.util.Objects.requireNonNull(externalRunId);
         long start = System.nanoTime();
 
         List<AgentResult> agents = new ArrayList<>();

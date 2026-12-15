@@ -53,8 +53,9 @@ public final class BenchmarkCli {
             return;
         }
 
-        String experimentId =
-            UUID.randomUUID().toString();
+        String experimentId = args.length > 4
+            ? UUID.fromString(args[4]).toString()
+            : UUID.randomUUID().toString();
 
         Path output = Path.of(
             "results", experimentId
@@ -87,10 +88,50 @@ public final class BenchmarkCli {
         var gson = new com.google.gson.GsonBuilder()
             .setPrettyPrinting().create();
 
-        Files.writeString(
-            output.resolve("manifest.json"),
-            gson.toJson(manifest)
+        Path manifestPath = output.resolve("manifest.json");
+
+        if (args.length > 4) {
+
+            if (!Files.isRegularFile(manifestPath)) {
+                throw new IllegalStateException(
+                    "Resume manifest not found"
+                );
+            }
+
+            var previous = com.google.gson.JsonParser
+                .parseString(Files.readString(manifestPath));
+
+            if (!previous.equals(gson.toJsonTree(manifest))) {
+                throw new IllegalStateException(
+                    "Experiment configuration mismatch"
+                );
+            }
+
+            if (!Files.isDirectory(output.resolve("checkpoints"))) {
+                throw new IllegalStateException(
+                    "No compatible checkpoint directory"
+                );
+            }
+
+        } else {
+
+            Files.writeString(
+                manifestPath,
+                gson.toJson(manifest),
+                StandardOpenOption.CREATE_NEW
+            );
+        }
+
+        var recovery = new ExperimentRecovery(
+            output.resolve("checkpoints")
         );
+
+        Path csvPath = output.resolve("ieee-runs.csv");
+
+        Files.deleteIfExists(csvPath);
+
+        System.out.println("EXPERIMENT ID: " + experimentId);
+        System.out.println("SAVED RUNS: " + recovery.completedRuns());
 
         var csv = new CsvMetricsWriter(
             output.resolve("ieee-runs.csv"),
@@ -164,6 +205,39 @@ public final class BenchmarkCli {
 
                 for (var strategy : strategies) {
 
+                    if (recovery.completed(
+                            question.id(), strategy, rep + 1)) {
+
+                        var saved = recovery.restore(
+                            question.id(),
+                            strategy,
+                            rep + 1,
+                            engines.get(strategy)
+                        );
+
+                        var row = saved.getAsJsonArray("csvRow");
+
+                        Object[] values = new Object[row.size()];
+
+                        for (int i = 0; i < row.size(); i++) {
+                            values[i] = row.get(i).isJsonNull()
+                                ? null
+                                : row.get(i).getAsString();
+                        }
+
+                        csv.append(values);
+
+                        completed++;
+
+                        System.out.printf(
+                            "[RESUMED %d/%d] %s | %s%n",
+                            completed, total,
+                            question.id(), strategy
+                        );
+
+                        continue;
+                    }
+
                     var before = guard.sample();
 
                     if (before.maximumContext() == 0) {
@@ -193,7 +267,7 @@ public final class BenchmarkCli {
                             .debate(
                                 question.inferencePrompt(),
                                 deadline,
-                                seed + rep
+                                seed + rep, runId
                             );
                     }
 
@@ -224,7 +298,7 @@ public final class BenchmarkCli {
                             .mapToInt(a -> a.outputTokens())
                             .sum();
 
-                    csv.append(
+                    Object[] csvRow = {
                         experimentId,
                         question.id(),
                         question.dataset(),
@@ -248,7 +322,7 @@ public final class BenchmarkCli {
                         metrics.gcPauseMs(),
                         before.freeSystemBytes(),
                         after.freeSystemBytes()
-                    );
+                    };
 
                     var trace =
                         new LinkedHashMap<String, Object>();
@@ -264,6 +338,43 @@ public final class BenchmarkCli {
                         output.resolve(runId + ".json"),
                         gson.toJson(trace)
                     );
+
+                    var savedTrace = gson.toJsonTree(trace)
+                        .getAsJsonObject();
+
+                    var savedRow = new com.google.gson.JsonArray();
+
+                    for (Object value : csvRow) {
+
+                        if (value == null
+                            || (value instanceof Double d
+                                && !Double.isFinite(d))) {
+
+                            savedRow.add(
+                                com.google.gson.JsonNull.INSTANCE
+                            );
+
+                        } else {
+                            savedRow.add(String.valueOf(value));
+                        }
+                    }
+
+                    savedTrace.add("csvRow", savedRow);
+
+                    if (Thread.currentThread().isInterrupted()) {
+                        System.out.println("RUN INTERRUPTED");
+                        return;
+                    }
+
+                    recovery.save(
+                        question.id(),
+                        strategy,
+                        rep + 1,
+                        engines.get(strategy),
+                        savedTrace
+                    );
+
+                    csv.append(csvRow);
 
                     completed++;
 

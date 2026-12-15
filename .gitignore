@@ -35,3 +35,7 @@ target/
 .vscode/
 .DS_Store
 Thumbs.db
+results/
+__pycache__/
+*.pyc
+*.research-backup
