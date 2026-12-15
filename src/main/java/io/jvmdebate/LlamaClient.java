@@ -533,6 +533,163 @@ public class LlamaClient implements AIProvider {
             "\n[STATUS] Structured output successful."
         );
     }
+
+    public synchronized GenerationResult generatePersona(
+            io.jvmdebate.agents.AgentPersona persona,
+            String prompt,
+            int requestedContext,
+            long timeoutMs,
+            int seed) throws Exception {
+
+        if (persona == null || prompt == null
+                || prompt.isBlank() || timeoutMs <= 0) {
+            throw new IllegalArgumentException(
+                "Invalid persona request."
+            );
+        }
+
+        if (requestedContext != 2048
+                && requestedContext != 4096) {
+            throw new IllegalArgumentException(
+                "Context must be 2048 or 4096."
+            );
+        }
+
+        var guard =
+            new io.jvmdebate.telemetry.MemoryGuardrail();
+
+        var memory = guard.sample();
+
+        if (memory.maximumContext() == 0) {
+            throw new IllegalStateException(
+                "MEMORY_GUARD: Critical memory pressure."
+            );
+        }
+
+        if (persona !=
+                io.jvmdebate.agents.AgentPersona.PROPOSER
+                && !memory.optionalInferenceAllowed()) {
+            throw new IllegalStateException(
+                "MEMORY_GUARD: Optional inference restricted."
+            );
+        }
+
+        int context = Math.min(
+            requestedContext,
+            memory.maximumContext()
+        );
+
+        int outputBudget = persona.maxTokens();
+
+        var assessment = ContextWindowGuard.assess(
+            persona.systemPrompt() + "\n" + prompt,
+            outputBudget,
+            context
+        );
+
+        if (!assessment.safe()) {
+            throw new ContextOverflowException(assessment);
+        }
+
+        JsonObject payload = new JsonObject();
+
+        payload.addProperty("model", MODEL);
+        payload.addProperty("system", persona.systemPrompt());
+        payload.addProperty("prompt", prompt);
+        payload.addProperty("stream", false);
+        payload.addProperty("keep_alive", "10m");
+
+        JsonObject options = new JsonObject();
+
+        options.addProperty(
+            "temperature", persona.temperature()
+        );
+
+        options.addProperty("top_p", persona.topP());
+        options.addProperty("num_predict", outputBudget);
+        options.addProperty("num_ctx", context);
+        options.addProperty("seed", seed);
+
+        payload.add("options", options);
+
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create(ENDPOINT))
+            .timeout(Duration.ofMillis(timeoutMs))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(
+                payload.toString()
+            ))
+            .build();
+
+        long start = System.nanoTime();
+
+        HttpResponse<String> response = client.send(
+            request,
+            HttpResponse.BodyHandlers.ofString()
+        );
+
+        double latency =
+            (System.nanoTime() - start) / 1_000_000.0;
+
+        if (response.statusCode() != 200) {
+            throw new IllegalStateException(
+                "Ollama API Error: "
+                + response.statusCode()
+                + " " + response.body()
+            );
+        }
+
+        JsonObject result = JsonParser.parseString(
+            response.body()
+        ).getAsJsonObject();
+
+        if (!result.has("response")
+                || !result.has("done")
+                || !result.get("done").getAsBoolean()) {
+            throw new IllegalStateException(
+                "Incomplete Ollama response."
+            );
+        }
+
+        String answer =
+            result.get("response").getAsString();
+
+        int inputTokens = result.has("prompt_eval_count")
+            ? result.get("prompt_eval_count").getAsInt()
+            : -1;
+
+        int outputTokens = result.has("eval_count")
+            ? result.get("eval_count").getAsInt()
+            : -1;
+
+        String doneReason = result.has("done_reason")
+            ? result.get("done_reason").getAsString()
+            : "unknown";
+
+        GenerationResult generation =
+            new GenerationResult(
+                answer,
+                inputTokens,
+                outputTokens,
+                latency,
+                doneReason
+            );
+
+        tokenAnalytics.record(generation, outputBudget);
+
+        System.out.printf(
+            "[V3 AGENT] %s | Temp=%.2f | TopP=%.2f | "
+            + "Context=%d | Seed=%d | Latency=%.2f ms%n",
+            persona.name(),
+            persona.temperature(),
+            persona.topP(),
+            context,
+            seed,
+            latency
+        );
+
+        return generation;
+    }
 }
 
 
