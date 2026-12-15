@@ -102,7 +102,22 @@ public final class CheckpointManager {
         }
     }
 
-    public synchronized long count()
+    
+    public synchronized JsonObject load(RunKey key)
+            throws Exception {
+
+        if (!completed(key)) {
+            throw new IllegalStateException(
+                "Checkpoint unavailable"
+            );
+        }
+
+        return JsonParser.parseString(
+            Files.readString(path(key))
+        ).getAsJsonObject()
+         .getAsJsonObject("result");
+    }
+public synchronized long count()
             throws Exception {
 
         try (var files = Files.list(directory)) {
