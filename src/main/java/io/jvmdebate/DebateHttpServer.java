@@ -1,4 +1,4 @@
-﻿package io.jvmdebate;
+package io.jvmdebate;
 
 import com.sun.net.httpserver.*;
 import com.google.gson.*;

@@ -1,4 +1,4 @@
-﻿package io.jvmdebate;
+package io.jvmdebate;
 
 import jdk.jfr.Recording;
 import jdk.jfr.consumer.RecordedEvent;
