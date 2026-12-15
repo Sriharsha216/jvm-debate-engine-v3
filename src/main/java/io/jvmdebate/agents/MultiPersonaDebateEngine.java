@@ -10,7 +10,23 @@ import io.jvmdebate.prediction.VarianceAwarePredictor;
 import io.jvmdebate.policy.ResourceAdaptiveController;
 import io.jvmdebate.policy.QualityGainEstimator;
 
+import io.jvmdebate.benchmark.BenchmarkStrategy;
+
 public final class MultiPersonaDebateEngine {
+
+    private final BenchmarkStrategy strategy;
+
+    public MultiPersonaDebateEngine() {
+        this(BenchmarkStrategy.ADAPTIVE_DEBATE);
+    }
+
+    public MultiPersonaDebateEngine(
+        BenchmarkStrategy strategy
+    ) {
+        this.strategy =
+            java.util.Objects.requireNonNull(strategy);
+    }
+
 
     private String researchRunId;
     private final VarianceAwarePredictor predictor =
@@ -42,6 +58,27 @@ public final class MultiPersonaDebateEngine {
         int usedTokens = agents.stream()
             .mapToInt(AgentResult::outputTokens)
             .sum();
+
+        if (strategy == BenchmarkStrategy.SINGLE_AGENT) {
+            throw new IllegalStateException(
+                "SINGLE_AGENT_COMPLETE"
+            );
+        }
+
+        if (strategy == BenchmarkStrategy.FIXED_DEBATE) {
+            return;
+        }
+
+        if (strategy == BenchmarkStrategy.STATIC_THRESHOLD) {
+
+            if (remaining(start, deadline) < 25000) {
+                throw new IllegalStateException(
+                    "STATIC_TIME_LIMIT"
+                );
+            }
+
+            return;
+        }
 
         var decision = controller.decide(
             role,

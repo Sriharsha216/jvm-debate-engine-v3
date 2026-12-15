@@ -1,0 +1,23 @@
+[
+  {
+    "id": "dev-001",
+    "dataset": "DEVELOPMENT_ONLY",
+    "question": "A shop has 12 boxes with 8 pencils in each box. How many pencils are there?",
+    "expectedAnswer": "96",
+    "answerType": "NUMERIC"
+  },
+  {
+    "id": "dev-002",
+    "dataset": "DEVELOPMENT_ONLY",
+    "question": "Which planet is closest to the Sun? A) Venus B) Mercury C) Earth D) Mars",
+    "expectedAnswer": "B",
+    "answerType": "CHOICE"
+  },
+  {
+    "id": "dev-003",
+    "dataset": "DEVELOPMENT_ONLY",
+    "question": "A student reads 15 pages per day for 6 days. How many pages are read?",
+    "expectedAnswer": "90",
+    "answerType": "NUMERIC"
+  }
+]
