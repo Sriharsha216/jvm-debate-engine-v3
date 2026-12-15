@@ -415,6 +415,156 @@ public final class DebateHttpServer {
         );
     }
 
+
+    private static void researchMemory(HttpExchange exchange)
+            throws Exception {
+
+        if (!requireMethod(exchange, "GET")) return;
+
+        var memory =
+            new io.jvmdebate.telemetry.MemoryGuardrail();
+
+        json(exchange, 200, memory.sample());
+    }
+
+    private static void researchResults(HttpExchange exchange)
+            throws Exception {
+
+        if (!requireMethod(exchange, "GET")) return;
+
+        Path root = Path.of("results");
+
+        List<Object> experiments = new ArrayList<>();
+
+        if (Files.isDirectory(root)) {
+
+            try (var directories = Files.list(root)) {
+
+                for (Path dir : directories.toList()) {
+
+                    if (!Files.isDirectory(dir)
+                            || Files.isSymbolicLink(dir)) continue;
+
+                    Path manifest = dir.resolve("manifest.json");
+                    Path csv = dir.resolve("ieee-runs.csv");
+
+                    if (!Files.isRegularFile(manifest)
+                            || !Files.isRegularFile(csv)
+                            || Files.isSymbolicLink(manifest)
+                            || Files.isSymbolicLink(csv)) continue;
+
+                    if (Files.size(csv) > 20_000_000) continue;
+
+                    Map<String, Object> item =
+                        new LinkedHashMap<>();
+
+                    item.put("id", dir.getFileName().toString());
+
+                    item.put("manifest", JsonParser.parseString(
+                        Files.readString(manifest)
+                    ));
+
+                    item.put("csv", Files.readString(csv));
+
+                    experiments.add(item);
+                }
+            }
+        }
+
+        json(exchange, 200, experiments);
+    }
+
+    private static void researchDebate(HttpExchange exchange)
+            throws Exception {
+
+        if (!requireMethod(exchange, "POST")) return;
+
+        String type = exchange.getRequestHeaders()
+            .getFirst("Content-Type");
+
+        if (type == null ||
+            !type.toLowerCase(Locale.ROOT)
+                .startsWith("application/json")) {
+
+            json(exchange, 415, Map.of(
+                "error", "Expected application/json"
+            ));
+            return;
+        }
+
+        if (!BUSY.compareAndSet(false, true)) {
+
+            json(exchange, 409, Map.of(
+                "error", "Another execution is running."
+            ));
+            return;
+        }
+
+        try {
+
+            byte[] body = exchange.getRequestBody()
+                .readNBytes(32769);
+
+            if (body.length > 32768) {
+                json(exchange, 413, Map.of(
+                    "error", "Request too large"
+                ));
+                return;
+            }
+
+            String question;
+
+            io.jvmdebate.benchmark.BenchmarkStrategy strategy;
+
+            try {
+
+                var request = JsonParser.parseString(
+                    new String(body, StandardCharsets.UTF_8)
+                ).getAsJsonObject();
+
+                question = request.get("question")
+                    .getAsString().strip();
+
+                strategy =
+                    io.jvmdebate.benchmark.BenchmarkStrategy
+                        .valueOf(request.get("strategy")
+                            .getAsString());
+
+            } catch (RuntimeException ex) {
+
+                json(exchange, 400, Map.of(
+                    "error", "Invalid question or strategy"
+                ));
+                return;
+            }
+
+            if (question.isBlank() || question.length() > 4000) {
+                json(exchange, 400, Map.of(
+                    "error", "Invalid question"
+                ));
+                return;
+            }
+
+            if (!AIProviderManager.isOllamaAvailable()) {
+                json(exchange, 503, Map.of(
+                    "error", "Ollama unavailable"
+                ));
+                return;
+            }
+
+            var engine =
+                new io.jvmdebate.agents.MultiPersonaDebateEngine(
+                    strategy
+                );
+
+            var result = engine.debate(question, 60000, 42);
+
+            json(exchange, 200, result);
+
+        } finally {
+            BUSY.set(false);
+        }
+    }
     private static void dashboard(HttpExchange exchange)
             throws Exception {
 
@@ -520,6 +670,21 @@ public final class DebateHttpServer {
             safe(DebateHttpServer::downloadRecording)
         );
 
+
+        server.createContext(
+            "/api/research/memory",
+            safe(DebateHttpServer::researchMemory)
+        );
+
+        server.createContext(
+            "/api/research/results",
+            safe(DebateHttpServer::researchResults)
+        );
+
+        server.createContext(
+            "/api/research/debate",
+            safe(DebateHttpServer::researchDebate)
+        );
         server.setExecutor(
             Executors.newFixedThreadPool(4)
         );

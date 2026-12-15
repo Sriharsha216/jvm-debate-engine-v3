@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JVM Debate Engine</title>
+<title>JVM Debate Engine V3.0</title>
 <style>
 *{box-sizing:border-box}
 :root{
@@ -208,13 +208,14 @@ summary{cursor:pointer;font-weight:600}
  main{margin:0;padding:18px}
  header{flex-wrap:wrap}
 }
+aside{overflow-y:auto}
 </style>
 </head>
 <body>
 
 <aside>
  <div class="logo">JVM<span>Debate</span></div>
- <div class="subtitle">ADAPTIVE INTELLIGENCE ENGINE</div>
+ <div class="subtitle">V3.0 RESEARCH EDITION</div>
 
  <nav>
   <button class="active" data-page="overview">Overview</button>
@@ -225,7 +226,10 @@ summary{cursor:pointer;font-weight:600}
 <button data-page="benchmarks">Benchmarks</button>
   <button data-page="validation">Validation</button>
   <button data-page="about">About Engine</button>
- </nav>
+   <button data-page="v3-debate">V3 Live Debate</button>
+  <button data-page="memory-guard">Memory Guard</button>
+  <button data-page="research-lab">Research Lab</button>
+</nav>
 
  <div class="sidebar-footer">
   LOCAL AI WORKSPACE<br>
@@ -480,6 +484,137 @@ summary{cursor:pointer;font-weight:600}
  Experimental research prototype. Model responses may
  contain factual errors. No universal accuracy guarantee.
  </div>
+</section>
+
+
+<section id="v3-debate" class="page">
+
+ <div class="panel">
+  <h2>Multi-Persona AI Engine</h2>
+
+  <p>Proposer, Critic and Synthesizer using local inference.</p>
+
+  <textarea id="v3-question" maxlength="4000"
+   placeholder="Enter your research question..."></textarea>
+
+  <label>Benchmark Strategy</label>
+
+  <select id="v3-strategy">
+   <option value="ADAPTIVE_DEBATE">Adaptive Debate</option>
+   <option value="SINGLE_AGENT">Single Agent</option>
+   <option value="FIXED_DEBATE">Fixed Debate</option>
+   <option value="STATIC_THRESHOLD">Static Threshold</option>
+  </select>
+
+  <button class="primary" id="v3-run">Execute V3 Debate</button>
+
+  <p id="v3-progress">Ready.</p>
+ </div>
+
+ <div class="cards" id="v3-metrics"></div>
+
+ <div id="v3-agents"></div>
+
+ <div class="panel final">
+  <h2>Final Answer</h2>
+  <div class="output" id="v3-answer">Awaiting execution.</div>
+ </div>
+
+ <div class="panel">
+  <h2>Execution Decision</h2>
+  <div id="v3-decision">No execution recorded.</div>
+ </div>
+
+</section>
+
+<section id="memory-guard" class="page">
+
+ <div class="panel">
+  <h2>Runtime Resource Protection</h2>
+  <p>Actual host memory and JVM heap measurements.</p>
+
+  <button class="primary" id="memory-refresh">
+   Refresh Memory Status
+  </button>
+ </div>
+
+ <div class="cards" id="memory-cards"></div>
+
+ <div class="panel">
+  <h2>Host Memory Availability</h2>
+  <div class="bar">
+   <div class="fill" id="memory-bar"
+    style="background:#78b7a3;width:0%"></div>
+  </div>
+
+  <div id="memory-description">Awaiting measurement.</div>
+ </div>
+
+ <div class="warning">
+  Critical memory pressure prevents new V3 inference calls.
+  This protection does not automatically apply to the legacy V2 engine.
+ </div>
+
+</section>
+
+<section id="research-lab" class="page">
+
+ <div class="panel">
+  <h2>Scientific Benchmark Console</h2>
+  <p>Recorded experiments from the Java benchmark runner.</p>
+
+  <label>Select Experiment</label>
+  <select id="research-select"></select>
+
+  <button class="primary" id="research-refresh">
+   Refresh Experiments
+  </button>
+
+  <p id="research-status">No experiment selected.</p>
+ </div>
+
+ <div class="cards" id="research-metrics"></div>
+
+ <div class="panel">
+  <h2>Strategy Accuracy Comparison</h2>
+  <div id="research-bars">No recorded results.</div>
+ </div>
+
+ <div class="panel">
+  <h2>Strategy Performance Summary</h2>
+
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr>
+      <th>Strategy</th>
+      <th>Runs</th>
+      <th>Accuracy</th>
+      <th>Timely Accuracy</th>
+      <th>Mean Latency</th>
+      <th>P95 Latency</th>
+      <th>Mean Tokens</th>
+     </tr>
+    </thead>
+    <tbody id="research-table"></tbody>
+   </table>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h2>Experiment Configuration</h2>
+  <div class="output" id="research-manifest"></div>
+
+  <button class="primary" id="research-download" disabled>
+   Download Recorded CSV
+  </button>
+ </div>
+
+ <div class="warning">
+  Partial experiments are not final scientific evidence.
+  Statistical significance requires separate analysis.
+ </div>
+
 </section>
 
 </main>
@@ -911,6 +1046,351 @@ benchmarks();
 
 setInterval(health,10000);
 setInterval(metrics,2000);
+</script>
+
+
+<script>
+
+Object.assign(titles, {
+ "v3-debate":"V3 Multi-Persona Debate",
+ "memory-guard":"Runtime Memory Guard",
+ "research-lab":"Scientific Research Lab"
+});
+
+$("v3-run").onclick = async () => {
+
+ const question = $("v3-question").value.trim();
+
+ if (!question) {
+  $("v3-progress").textContent = "Enter a question.";
+  return;
+ }
+
+ $("v3-run").disabled = true;
+ $("v3-progress").textContent = "Executing local inference...";
+ $("v3-agents").innerHTML = "";
+ $("v3-metrics").innerHTML = "";
+ $("v3-answer").textContent = "Awaiting response...";
+ $("v3-decision").textContent = "Execution in progress.";
+
+ try {
+
+  const d = await api("/api/research/debate", {
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    question,
+    strategy:$("v3-strategy").value
+   })
+  });
+
+  $("v3-metrics").innerHTML = cards([
+   ["Latency",fmt(d.elapsedMs/1000,2)+"s"],
+   ["Completed calls",d.agents.length],
+   ["Deadline met",d.deadlineMet?"Yes":"No"],
+   ["Status",d.status]
+  ]);
+
+  $("v3-agents").innerHTML = d.agents.map(a=>`
+   <div class="panel">
+    <h2>${esc(a.role)}</h2>
+    <div class="output">${esc(a.answer)}</div>
+    <p>Latency: ${fmt(a.latencyMs/1000,2)}s |
+    Output tokens: ${esc(a.outputTokens)}</p>
+   </div>
+  `).join("");
+
+  $("v3-answer").textContent =
+   d.finalAnswer || "No answer produced.";
+
+  $("v3-decision").textContent = d.stopReason;
+  $("v3-progress").textContent = "Execution finished.";
+
+ } catch(e) {
+
+  $("v3-progress").textContent = e.message;
+  $("v3-answer").textContent = "Result unavailable.";
+  $("v3-decision").textContent = "Request failed.";
+
+ } finally {
+
+  $("v3-run").disabled = false;
+  health();
+ }
+};
+
+async function refreshMemory() {
+
+ try {
+
+  const d = await api("/api/research/memory");
+
+  $("memory-cards").innerHTML = cards([
+   ["Memory state",d.state],
+   ["Available RAM",fmt(d.freeSystemBytes/1048576,0)+" MiB"],
+   ["Heap utilization",fmt(d.heapUtilization*100)+"%"],
+   ["Maximum context",d.maximumContext]
+  ]);
+
+  const ratio = d.totalSystemBytes > 0
+   ? d.freeSystemBytes/d.totalSystemBytes*100 : 0;
+
+  $("memory-bar").style.width =
+   Math.max(0,Math.min(100,ratio))+"%";
+
+  $("memory-description").textContent =
+   "Optional inference permitted: "+
+   (d.optionalInferenceAllowed?"Yes":"No");
+
+ } catch(e) {
+
+  $("memory-cards").innerHTML = "";
+  $("memory-bar").style.width = "0%";
+  $("memory-description").textContent = e.message;
+ }
+}
+
+$("memory-refresh").onclick = refreshMemory;
+
+let researchExperiments = [];
+
+function parseResearchCSV(text) {
+
+ const rows = [];
+ let row = [], value = "", quoted = false;
+
+ for(let i=0;i<text.length;i++) {
+
+  const c=text[i];
+
+  if(c==='"') {
+
+   if(quoted && text[i+1]==='"') {
+    value+='"';
+    i++;
+   } else {
+    quoted=!quoted;
+   }
+
+  } else if(c==="," && !quoted) {
+
+   row.push(value);
+   value="";
+
+  } else if(c==="\n" && !quoted) {
+
+   row.push(value);
+   rows.push(row);
+   row=[];
+   value="";
+
+  } else if(c!=="\r" || quoted) {
+
+   value+=c;
+  }
+ }
+
+ if(quoted) throw new Error("Incomplete CSV record.");
+
+ if(row.length || value.length) {
+  row.push(value);
+  rows.push(row);
+ }
+
+ const headers=rows.shift()||[];
+
+ return rows
+  .filter(r=>r.some(v=>v!==""))
+  .map(r=>{
+
+   if(r.length!==headers.length)
+    throw new Error("CSV column mismatch.");
+
+   return Object.fromEntries(
+    headers.map((h,i)=>[h,r[i]])
+   );
+  });
+}
+
+function renderResearch() {
+
+ $("research-metrics").innerHTML="";
+ $("research-table").innerHTML="";
+ $("research-bars").textContent="No recorded results.";
+ $("research-manifest").textContent="";
+ $("research-download").disabled=true;
+
+ const exp=researchExperiments.find(
+  e=>e.id===$("research-select").value
+ );
+
+ if(!exp) return;
+
+ try {
+
+  const rows=parseResearchCSV(exp.csv);
+
+  const keys=new Set();
+
+  for(const r of rows) {
+
+   const key=JSON.stringify([
+    r.question_id,r.strategy,r.repetition
+   ]);
+
+   if(keys.has(key))
+    throw new Error("Duplicate benchmark record.");
+
+   keys.add(key);
+
+   for(const field of ["correct","correct_within_deadline"]) {
+    if(!["true","false"].includes(r[field]))
+     throw new Error("Invalid boolean metric.");
+   }
+
+   if(!r.elapsed_ms ||
+      !Number.isFinite(Number(r.elapsed_ms)))
+    throw new Error("Invalid latency metric.");
+  }
+
+  const expected=Number(exp.manifest.questions)*
+   Number(exp.manifest.repetitions)*4;
+
+  $("research-manifest").textContent=
+   JSON.stringify(exp.manifest,null,2);
+
+  $("research-status").textContent=
+   rows.length+" / "+expected+" planned runs recorded. "+
+   (rows.length===expected?"Expected count reached.":
+    "Incomplete experiment.");
+
+  const accuracy=rs=>rs.length?
+   rs.filter(r=>r.correct==="true").length/rs.length*100:null;
+
+  $("research-metrics").innerHTML=cards([
+   ["Recorded runs",rows.length],
+   ["Planned runs",expected],
+   ["Questions",new Set(rows.map(r=>r.question_id)).size],
+   ["Recorded accuracy",rows.length?fmt(accuracy(rows))+"%":"N/A"]
+  ]);
+
+  const names=[...new Set(rows.map(r=>r.strategy))];
+
+  const mean=values=>values.length?
+   values.reduce((a,b)=>a+b,0)/values.length:null;
+
+  const groups=names.map(name=>{
+
+   const rs=rows.filter(r=>r.strategy===name);
+
+   const latency=rs.map(r=>Number(r.elapsed_ms)/1000)
+    .sort((a,b)=>a-b);
+
+   const tokens=rs.filter(r=>r.output_tokens!=="")
+    .map(r=>Number(r.output_tokens))
+    .filter(Number.isFinite);
+
+   return {
+    name,
+    runs:rs.length,
+    accuracy:accuracy(rs),
+    timely:rs.filter(r=>r.correct_within_deadline==="true")
+      .length/rs.length*100,
+    latency:mean(latency),
+    p95:latency[Math.ceil(latency.length*.95)-1],
+    tokens:mean(tokens)
+   };
+  });
+
+  $("research-bars").innerHTML=groups.map(g=>`
+   <div class="row">
+    <span>${esc(g.name)}</span>
+    <strong>${fmt(g.accuracy)}%</strong>
+   </div>
+   <div class="bar">
+    <div class="fill"
+     style="background:#78b7a3;width:${g.accuracy}%">
+    </div>
+   </div>
+  `).join("")||"No completed records.";
+
+  $("research-table").innerHTML=groups.map(g=>`
+   <tr>
+    <td>${esc(g.name)}</td>
+    <td>${g.runs}</td>
+    <td>${fmt(g.accuracy)}%</td>
+    <td>${fmt(g.timely)}%</td>
+    <td>${fmt(g.latency,2)}s</td>
+    <td>${fmt(g.p95,2)}s</td>
+    <td>${fmt(g.tokens,0)}</td>
+   </tr>
+  `).join("");
+
+  $("research-download").disabled=false;
+
+  $("research-download").onclick=()=>{
+
+   const blob=new Blob([exp.csv],{type:"text/csv"});
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement("a");
+
+   a.href=url;
+   a.download="ieee-runs.csv";
+   a.click();
+
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+
+ } catch(e) {
+
+  $("research-status").textContent=e.message;
+ }
+}
+
+async function refreshResearch() {
+
+ try {
+
+  researchExperiments=await api("/api/research/results");
+
+  $("research-select").innerHTML=
+   researchExperiments.map(e=>`
+    <option value="${esc(e.id)}">${esc(e.id)}</option>
+   `).join("");
+
+  if(!researchExperiments.length) {
+
+   $("research-metrics").innerHTML="";
+   $("research-table").innerHTML="";
+   $("research-bars").textContent="No recorded results.";
+   $("research-manifest").textContent="";
+   $("research-download").disabled=true;
+
+   $("research-status").textContent=
+    "No benchmark experiments available.";
+
+   return;
+  }
+
+  renderResearch();
+
+ } catch(e) {
+
+  $("research-status").textContent=e.message;
+ }
+}
+
+$("research-select").onchange=renderResearch;
+$("research-refresh").onclick=refreshResearch;
+
+document.querySelector(
+ '[data-page="memory-guard"]'
+).addEventListener("click",refreshMemory);
+
+document.querySelector(
+ '[data-page="research-lab"]'
+).addEventListener("click",refreshResearch);
+
 </script>
 
 </body>
