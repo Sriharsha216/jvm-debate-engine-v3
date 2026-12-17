@@ -53,9 +53,12 @@ public final class BenchmarkCli {
             return;
         }
 
-        String experimentId = args.length > 4
-            ? UUID.fromString(args[4]).toString()
-            : UUID.randomUUID().toString();
+        boolean resume = args.length > 4
+                && !args[4].equalsIgnoreCase("NEW");
+
+        String experimentId = resume
+                ? UUID.fromString(args[4]).toString()
+                : UUID.randomUUID().toString();
 
         Path output = Path.of(
             "results", experimentId
@@ -90,7 +93,7 @@ public final class BenchmarkCli {
 
         Path manifestPath = output.resolve("manifest.json");
 
-        if (args.length > 4) {
+        if (resume) {
 
             if (!Files.isRegularFile(manifestPath)) {
                 throw new IllegalStateException(
@@ -174,7 +177,20 @@ public final class BenchmarkCli {
             );
         }
 
+
         int completed = 0;
+        int newRuns = 0;
+
+        int batchLimit = args.length > 5
+            ? Integer.parseInt(args[5])
+            : Integer.MAX_VALUE;
+
+        if (batchLimit <= 0) {
+            throw new IllegalArgumentException(
+                "Invalid batch limit"
+            );
+        }
+
 
         int total = questions.size()
             * repetitions
@@ -238,6 +254,17 @@ public final class BenchmarkCli {
                         continue;
                     }
 
+                    if (newRuns >= batchLimit) {
+                        System.out.println("BATCH COMPLETE");
+                        System.out.println(
+                            "Total saved runs: " + completed
+                        );
+                        System.out.println(
+                            "Experiment ID: " + experimentId
+                        );
+                        return;
+                    }
+
                     var before = guard.sample();
 
                     if (before.maximumContext() == 0) {
@@ -271,7 +298,23 @@ public final class BenchmarkCli {
                             );
                     }
 
+
+                    String failure = result.stopReason();
+
+                    if (failure.contains("ConnectException")
+                            || failure.contains("UnknownHostException")
+                            || failure.contains("SocketException")
+                            || failure.contains("INTERRUPTED")) {
+
+                        throw new IllegalStateException(
+                            "INFRASTRUCTURE_FAILURE: "
+                            + failure
+                            + " | Run not checkpointed"
+                        );
+                    }
+
                     var after = guard.sample();
+
 
                     var evaluation = evaluator.evaluate(
                         question,
@@ -377,6 +420,7 @@ public final class BenchmarkCli {
                     csv.append(csvRow);
 
                     completed++;
+                    newRuns++;
 
                     System.out.printf(
                         "[%d/%d] %s | %s | "

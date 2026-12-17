@@ -1,0 +1,32 @@
+{
+  "audited_checkpoints": 670,
+  "agent_executions": {
+    "PROPOSER": 668,
+    "CRITIC": 316,
+    "SYNTHESIZER": 158
+  },
+  "statuses": {
+    "PARTIAL": 343,
+    "COMPLETED": 325,
+    "NO_ANSWER": 2
+  },
+  "adaptive_agent_counts": {
+    "1": 107,
+    "3": 41,
+    "2": 20
+  },
+  "stop_reasons": {
+    "IllegalStateException: PREDICTIVE_TIME_LIMIT": 110,
+    "SINGLE_AGENT_COMPLETE": 167,
+    "ALL_PERSONAS_EXECUTED": 132,
+    "FORMAT_FALLBACK_TO_PROPOSER": 21,
+    "IllegalStateException: STATIC_TIME_LIMIT": 87,
+    "HttpTimeoutException: request timed out": 134,
+    "IllegalStateException: LOW_UTILITY": 12,
+    "IllegalStateException: CRITICAL_MEMORY": 1,
+    "FORMAT_FALLBACK_TO_CRITIC": 5,
+    "IllegalStateException: MEMORY_GUARD: Critical memory pressure.": 1
+  },
+  "violations": [],
+  "maven_tests_passed": true
+}

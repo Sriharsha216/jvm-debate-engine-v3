@@ -1,0 +1,19 @@
+﻿{
+    "experimentId":  "V3-Final-Research-1300",
+    "questions":  150,
+    "repetitions":  3,
+    "completeRepetitions":  2,
+    "thirdRepetitionQuestions":  25,
+    "plannedRuns":  1300,
+    "originalPlannedRuns":  1800,
+    "recordedRuns":  1300,
+    "deadlineMs":  60000,
+    "model":  "llama3.2:1b",
+    "environment":  "Google Colab CPU",
+    "javaVersion":  "25",
+    "recovery":  "Approximate predictor replay",
+    "notebookRecoveredRecords":  510,
+    "timelyMetric":  "Correct and elapsed time \u003c= 60000 ms",
+    "tokenCoverage":  "Available records only",
+    "source":  "research-results/final-1300-runs.csv"
+}

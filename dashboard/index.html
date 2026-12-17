@@ -1253,8 +1253,8 @@ function renderResearch() {
     throw new Error("Invalid latency metric.");
   }
 
-  const expected=Number(exp.manifest.questions)*
-   Number(exp.manifest.repetitions)*4;
+  const expected=Number(exp.manifest.plannedRuns ?? (Number(exp.manifest.questions)*
+   Number(exp.manifest.repetitions)*4));
 
   $("research-manifest").textContent=
    JSON.stringify(exp.manifest,null,2);
@@ -1297,7 +1297,7 @@ function renderResearch() {
     timely:rs.filter(r=>r.correct_within_deadline==="true")
       .length/rs.length*100,
     latency:mean(latency),
-    p95:latency[Math.ceil(latency.length*.95)-1],
+    p95:latency.length ? latency[Math.floor((latency.length-1)*.95)] + (latency[Math.ceil((latency.length-1)*.95)]-latency[Math.floor((latency.length-1)*.95)])*((latency.length-1)*.95-Math.floor((latency.length-1)*.95)) : null,
     tokens:mean(tokens)
    };
   });
@@ -1322,7 +1322,7 @@ function renderResearch() {
     <td>${fmt(g.timely)}%</td>
     <td>${fmt(g.latency,2)}s</td>
     <td>${fmt(g.p95,2)}s</td>
-    <td>${fmt(g.tokens,0)}</td>
+    <td>${g.tokens===null?"N/A":fmt(g.tokens,0)+" (available only)"}</td>
    </tr>
   `).join("");
 

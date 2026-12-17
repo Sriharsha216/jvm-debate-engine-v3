@@ -1,0 +1,27 @@
+{
+  "question": "What is 17 multiplied by 6? End your answer with FINAL: followed by the number.",
+  "finalAnswer": "To find the product of 17 and 6, I multiply them: \n17 \u00d7 6 = 102\n\nFINAL: 102",
+  "status": "PARTIAL",
+  "stopReason": "IllegalStateException: PREDICTIVE_TIME_LIMIT",
+  "elapsedMs": 34490,
+  "deadlineMs": 60000,
+  "deadlineMet": true,
+  "agents": [
+    {
+      "role": "PROPOSER",
+      "answer": "To find the product of 17 and 6, I multiply them: \n17 \u00d7 6 = 102\n\nFINAL: 102",
+      "inputTokens": 94,
+      "outputTokens": 29,
+      "latencyMs": 8771.234026,
+      "doneReason": "stop"
+    },
+    {
+      "role": "CRITIC",
+      "answer": "To evaluate the proposed answer, I will follow the steps to multiply 17 by 6:\n\n1. Multiply 170 by 6: 170 \u00d7 6 = 1000\n2. The product of 17 and 6 is 1000.\n\nSince the correct calculation is 1000, not 102, the proposed answer is incorrect. The independently assessed answer is:\n\nFINAL: 1000",
+      "inputTokens": 148,
+      "outputTokens": 84,
+      "latencyMs": 25292.608292,
+      "doneReason": "stop"
+    }
+  ]
+}

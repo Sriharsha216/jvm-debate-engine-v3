@@ -1,0 +1,19 @@
+{
+  "original_target": 1800,
+  "revised_target": 1500,
+  "recovered_basic_records": 630,
+  "remaining_live_runs": 870,
+  "questions": 150,
+  "strategies": 4,
+  "complete_repetitions": 2,
+  "third_repetition_questions": 75,
+  "selection": "First 75 questions in original seeded third-repetition order",
+  "seed": 42,
+  "deadline_ms": 60000,
+  "stopping_rule": "Stop after original ordered run 1500",
+  "revision_reason": "Compute and runtime constraints",
+  "predictor_recovery": "APPROXIMATE_LOG_REPLAY",
+  "original_full_checkpoints": 120,
+  "log_recovered_records": 510,
+  "created_utc": "2026-12-16T08:30:08.311805+00:00"
+}

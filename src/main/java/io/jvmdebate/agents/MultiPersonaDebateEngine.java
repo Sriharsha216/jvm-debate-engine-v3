@@ -159,6 +159,34 @@ public final class MultiPersonaDebateEngine {
         List<AgentResult> agents
     ) {}
 
+
+    private static boolean requiresFinalFormat(String question) {
+        return question.endsWith(
+            "End your answer with FINAL: followed by one number."
+        ) || question.endsWith(
+            "End your answer with FINAL: followed by one option letter."
+        );
+    }
+
+
+    private static boolean validCandidate(
+        String question, String answer
+    ) {
+        if (answer == null || answer.isBlank()) {
+            return false;
+        }
+
+        if (!requiresFinalFormat(question)) {
+            return true;
+        }
+
+        String type = question.endsWith("one option letter.")
+            ? "CHOICE" : "NUMERIC";
+
+        return io.jvmdebate.evaluation.AnswerNormalizer
+            .extract(answer, type).isPresent();
+    }
+
     private long remaining(long start, long budget) {
         return budget - TimeUnit.NANOSECONDS.toMillis(
             System.nanoTime() - start
@@ -301,7 +329,26 @@ public final class MultiPersonaDebateEngine {
             }
 
             finalAnswer = proposer.answer();
+
             status = "PARTIAL";
+
+            if (strategy == BenchmarkStrategy.SINGLE_AGENT) {
+                long elapsed = TimeUnit.NANOSECONDS.toMillis(
+                    System.nanoTime() - start
+                );
+
+                return new DebateResult(
+                    question,
+                    finalAnswer,
+                    "COMPLETED",
+                    "SINGLE_AGENT_COMPLETE",
+                    elapsed,
+                    deadlineMs,
+                    elapsed <= deadlineMs,
+                    List.copyOf(agents)
+                );
+            }
+
 
             String criticPrompt =
                 "Question:\n" + question
@@ -322,13 +369,32 @@ public final class MultiPersonaDebateEngine {
                 seed + 1
             );
 
+
             agents.add(critic);
+
+            // Recover a usable candidate without another inference.
+            if (requiresFinalFormat(question)
+                    && !validCandidate(question, finalAnswer)
+                    && validCandidate(question, critic.answer())
+                    && "stop".equalsIgnoreCase(critic.doneReason())) {
+
+                finalAnswer = critic.answer();
+
+                System.out.println(
+                    "[RECOVERY] Using valid critic candidate"
+                );
+            }
+
 
             String synthesisPrompt =
                 "Question:\n" + question
                 + "\n\nProposal:\n" + proposer.answer()
                 + "\n\nCritical feedback:\n"
-                + critic.answer();
+                + critic.answer()
+                + (requiresFinalFormat(question)
+                    ? "\n\nFollow the original question's FINAL format."
+                      + "\nPreserve the proposal if no supported correction exists."
+                    : "");
 
             checkOptionalAgent(
                 AgentPersona.SYNTHESIZER,
@@ -352,9 +418,23 @@ public final class MultiPersonaDebateEngine {
                 );
             }
 
-            finalAnswer = synthesis.answer();
-            status = "COMPLETED";
-            reason = "ALL_PERSONAS_EXECUTED";
+            boolean synthesisUsable =
+                validCandidate(question, synthesis.answer())
+                && !"length".equalsIgnoreCase(synthesis.doneReason());
+
+            if (!synthesisUsable
+                    && validCandidate(question, finalAnswer)) {
+
+                status = "COMPLETED";
+                reason = finalAnswer.equals(proposer.answer())
+                    ? "FORMAT_FALLBACK_TO_PROPOSER"
+                    : "FORMAT_FALLBACK_TO_CRITIC";
+
+            } else {
+                finalAnswer = synthesis.answer();
+                status = "COMPLETED";
+                reason = "ALL_PERSONAS_EXECUTED";
+            }
 
         } catch (InterruptedException e) {
 

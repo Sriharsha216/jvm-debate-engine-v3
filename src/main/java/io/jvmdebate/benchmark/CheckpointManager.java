@@ -68,6 +68,20 @@ public final class CheckpointManager {
 
         Path target = path(key);
 
+        String backupRoot = System.getenv("JVM_RESEARCH_BACKUP");
+
+        Path backupDirectory = null;
+
+        if (backupRoot != null && !backupRoot.isBlank()) {
+            backupDirectory = Path.of(backupRoot)
+                .resolve(directory.getParent()
+                    .getFileName().toString())
+                .resolve("checkpoints");
+
+            Files.createDirectories(backupDirectory);
+        }
+
+
         if (completed(key)) {
             throw new IllegalStateException(
                 "Checkpoint already exists"
@@ -96,6 +110,37 @@ public final class CheckpointManager {
                 target,
                 StandardCopyOption.ATOMIC_MOVE
             );
+
+            if (backupDirectory != null) {
+                Path backup = backupDirectory.resolve(
+                    target.getFileName()
+                );
+
+                Path staging = Files.createTempFile(
+                    backupDirectory, "backup-", ".tmp"
+                );
+
+                try {
+                    Files.copy(target, staging,
+                        StandardCopyOption.REPLACE_EXISTING);
+
+                    if (Files.mismatch(target, staging) != -1) {
+                        throw new IllegalStateException(
+                            "Backup verification failed"
+                        );
+                    }
+
+                    Files.move(staging, backup,
+                        StandardCopyOption.REPLACE_EXISTING);
+
+                    System.out.println(
+                        "[BACKUP] " + backup.getFileName()
+                    );
+
+                } finally {
+                    Files.deleteIfExists(staging);
+                }
+            }
 
         } finally {
             Files.deleteIfExists(temporary);

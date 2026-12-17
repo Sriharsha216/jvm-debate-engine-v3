@@ -1,0 +1,70 @@
+{
+  "ADAPTIVE_DEBATE": {
+    "PROPOSER": {
+      "mean": 17645.329556391305,
+      "variance": 171275401.2959017,
+      "samples": 157
+    },
+    "CRITIC": {
+      "mean": 20702.764121469387,
+      "variance": 54407287.120786294,
+      "samples": 127
+    },
+    "SYNTHESIZER": {
+      "mean": 3608.1435296266245,
+      "variance": 29464375.26077414,
+      "samples": 91
+    }
+  },
+  "FIXED_DEBATE": {
+    "PROPOSER": {
+      "mean": 16287.927168516007,
+      "variance": 91237766.29451734,
+      "samples": 158
+    },
+    "CRITIC": {
+      "mean": 16539.989036291594,
+      "variance": 59847623.76400696,
+      "samples": 157
+    },
+    "SYNTHESIZER": {
+      "mean": 12023.682567610182,
+      "variance": 50857509.616701685,
+      "samples": 138
+    }
+  },
+  "SINGLE_AGENT": {
+    "PROPOSER": {
+      "mean": 16550.647901127566,
+      "variance": 152055851.41175643,
+      "samples": 157
+    },
+    "CRITIC": {
+      "mean": 15000.0,
+      "variance": 25000000.0,
+      "samples": 0
+    },
+    "SYNTHESIZER": {
+      "mean": 15000.0,
+      "variance": 25000000.0,
+      "samples": 0
+    }
+  },
+  "STATIC_THRESHOLD": {
+    "PROPOSER": {
+      "mean": 14253.089475412215,
+      "variance": 88666556.00933358,
+      "samples": 158
+    },
+    "CRITIC": {
+      "mean": 18221.160024149143,
+      "variance": 54434735.95555812,
+      "samples": 157
+    },
+    "SYNTHESIZER": {
+      "mean": 5041.647039606473,
+      "variance": 11097873.78991708,
+      "samples": 123
+    }
+  }
+}

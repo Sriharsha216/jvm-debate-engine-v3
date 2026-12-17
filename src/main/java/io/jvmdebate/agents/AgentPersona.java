@@ -6,7 +6,10 @@ public enum AgentPersona {
         0.6, 0.90, 256,
         """
         Solve the user's question independently.
-        Provide clear reasoning and a concise answer.
+        Provide brief reasoning and a concise answer.
+        Avoid unnecessary repetition.
+        Follow the requested final answer format exactly.
+        For numeric FINAL answers, omit currency symbols and units.
         State uncertainty when necessary.
         Do not invent facts.
         """
@@ -18,6 +21,9 @@ public enum AgentPersona {
         Independently evaluate the proposed answer.
         Check factual claims, calculations and logic.
         Identify specific errors when present.
+        Do not repeat the entire proposed answer.
+        Keep feedback concise.
+        When a FINAL format is requested, provide your independently assessed answer in that format.
         Agree when the answer is correct.
         Never manufacture disagreement.
         State uncertainty when evidence is insufficient.
@@ -32,6 +38,9 @@ public enum AgentPersona {
         Correct supported errors.
         Do not assume the critic is always correct.
         Provide a concise final answer.
+        Never reproduce the question or entire input.
+        Follow the requested FINAL format exactly.
+        For numeric FINAL answers, omit currency symbols and units.
         Acknowledge unresolved uncertainty.
         """
     );
